@@ -1,0 +1,146 @@
+# configs/stage2/optimized_v2.yaml
+# ============================================================================
+# Stage 2: 针对性优化配置 v2
+# 根据实验结果调整各模型参数
+# ============================================================================
+
+experiment:
+  name: "Stage2_Optimized_V2"
+  description: "Targeted optimization based on Exp019 results"
+  output_base: "results/training_experiments"
+  device: "cuda"
+  random_seed: 42
+  mixed_precision: true
+  num_workers: 0
+
+data:
+  data_path: "data/processed/nlrp3_labeled_data.csv"
+  use_existing_split: true
+  batch_size: 56
+  shuffle_train: true
+
+  # ============= 增强数据增强 =============
+  augmentation:
+    enabled: true
+    node_dropout_prob: 0.12    # ← 0.10 → 0.12
+    edge_dropout_prob: 0.12    # ← 0.10 → 0.12
+    feature_noise_std: 0.015   # ← 0.01 → 0.015
+    apply_on_train_only: true
+
+features:
+  use_enhanced: true
+  node_features:
+    dim: 53
+  edge_features:
+    dim: 15
+
+models:
+  train_models:
+    - EnhancedGAT
+    - AttentiveFP
+    - MPNN
+
+  # ============= EnhancedGAT: 增加容量提升性能 =============
+  EnhancedGAT:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 192       # ← 160 → 192 增大
+    num_layers: 5              # ← 4 → 5 加深
+    heads: 6                   # ← 5 → 6 更多注意力头
+    dropout: 0.40              # ← 0.38 → 0.40 稍微增大正则
+    attention_dropout: 0.25    # 新增：注意力层dropout
+    edge_update: true          # 新增：边特征更新
+
+  # ============= AttentiveFP: 减小容量防止过拟合 =============
+  AttentiveFP:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 96        # ← 128 → 96 减小容量
+    num_layers: 2              # ← 3 → 2 减少层数
+    num_timesteps: 2
+    dropout: 0.45              # ← 0.38 → 0.45 更强正则化
+    use_layer_norm: true       # 新增：层归一化
+    residual_connection: true  # 新增：残差连接
+
+  # ============= MPNN: 微调最佳模型 =============
+  MPNN:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 96        # ← 112 → 96 (减小容量)
+    num_layers: 3              # ← 4 → 3 (减少层数)
+    dropout: 0.36
+    set2set_steps: 3           # ← 4 → 3 (减少步数)
+    use_batch_norm: true       # 新增：批归一化
+
+training:
+  optimizer: "AdamW"
+  learning_rate: 0.0007        # ← 0.0006 → 0.0007 略微提高
+  weight_decay: 0.00008        # ← 0.00007 → 0.00008
+
+  # ============= 改用OneCycleLR获得更好收敛 =============
+  scheduler: "OneCycleLR"
+  scheduler_params:
+    max_lr: 0.0015             # 峰值学习率
+    pct_start: 0.3             # 30%时间warm-up
+    anneal_strategy: "cos"
+    div_factor: 25.0
+    final_div_factor: 10000.0
+
+  epochs: 180                  # ← 200 → 180 减少epoch
+
+  early_stopping:
+    enabled: true
+    patience: 35               # ← 30 → 35
+    min_delta: 0.0003          # 新增：最小改进阈值
+    monitor: "val_roc_auc"
+    mode: "max"
+
+  gradient_clipping:
+    enabled: true
+    max_norm: 0.8              # ← 0.7 → 0.8 略微放松
+
+  # ============= 调整Focal Loss参数 =============
+  loss_function: "FocalLoss"
+  focal_params:
+    alpha: 0.65                # ← 0.70 → 0.65 减少对正类的偏重
+    gamma: 2.5                 # ← 2.0 → 2.5 增强对难样本的关注
+
+  # ============= 新增：标签平滑 =============
+  label_smoothing: 0.03        # 轻微标签平滑
+
+  validate_every: 1
+  log_every: 5
+
+evaluation:
+  metrics:
+    - roc_auc
+    - pr_auc                   # 新增：PR-AUC
+    - accuracy
+    - balanced_accuracy        # 新增：平衡准确率
+    - precision
+    - recall
+    - f1
+    - mcc
+    - specificity             # 新增：特异性
+
+  # ============= 增加TTA轮数 =============
+  test_time_augmentation:
+    enabled: true
+    n_rounds: 7                # ← 5 → 7
+    feature_noise_std: 0.015   # ← 0.01 → 0.015
+
+  visualizations:
+    - roc_curves
+    - pr_curves
+    - confusion_matrix
+    - learning_curves
+    - metrics_comparison
+    - calibration_curve        # 新增：校准曲线
+
+output:
+  save_models: true
+  save_predictions: true
+  save_visualizations: true
+  save_logs: true
+  generate_report: true
+  save_attention_weights: true  # 新增：保存注意力权重

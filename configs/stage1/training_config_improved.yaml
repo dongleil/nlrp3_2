@@ -1,0 +1,238 @@
+# ============================================================================
+# Stage 1 调参优化配置 v9.1 - 新增结果汇总表格功能
+# ============================================================================
+# 🎯 优化目标：
+#   1. 提升Recall: 0.349 → >0.60
+#   2. 减少过拟合: recall_gap 0.293 → <0.15
+#   3. 保持Precision在合理范围 (>0.70)
+#   4. 优化F1-Score和MCC
+#
+# 🆕 新增功能：
+#   - 自动生成结果汇总表格（CSV + Excel）
+#   - 包含所有关键指标对比
+#   - 高亮最佳模型结果
+#
+# 📊 当前最佳结果分析：
+#   - RandomForest+ECFP4: Recall=0.587 (最接近目标)
+#   - XGBoost需要更强的正则化和更激进的threshold策略
+#
+# 🔧 关键改进：
+#   1. 更大的超参数搜索空间（特别是正则化参数）
+#   2. 更激进的class_weight策略
+#   3. 多目标threshold优化（支持Recall优先）
+#   4. Early stopping防止过拟合
+#   5. 增加Optuna trials到100次
+# ============================================================================
+
+# ============================================================================
+# 1. 实验基本设置
+# ============================================================================
+experiment:
+  name: null                           # 自动从数据集路径提取
+  random_seed: 42
+  use_gpu: false
+  n_jobs: -1
+  verbose: 1
+
+# ============================================================================
+# 2. 数据配置
+# ============================================================================
+data:
+  train_path: "data/processed/scaffold_split/train.csv"
+  val_path: "data/processed/scaffold_split/val.csv"
+  test_path: "data/processed/scaffold_split/test.csv"
+  use_existing_split: true
+
+# ============================================================================
+# 3. 输出配置
+# ============================================================================
+output:
+  base_dir: results/training_experiments
+  save_models: true
+  save_predictions: true
+  save_figures: true
+  save_config: true
+  save_logs: true
+  save_summary_table: true            # 🆕 保存结果汇总表格
+
+# ============================================================================
+# 4. 实验描述
+# ============================================================================
+stage: Stage1_1D_Optimized
+method: AntiOverfitting_HighRecall_v9.1_WithSummaryTable
+description: |
+  Optimized hyperparameters to address:
+  - Overfitting (Recall gap: 0.293 → target <0.15)
+  - Low Recall (0.349 → target >0.60)
+  - Enhanced regularization
+  - Expanded search space
+  - Increased Optuna trials (100)
+  - Balanced Precision-Recall tradeoff
+  - 🆕 Automatic results summary table generation
+
+# ============================================================================
+# 5. 超参数优化配置
+# ============================================================================
+optimization:
+  enabled: true
+  n_trials: 100                        # 增加到100次（原50次）
+  timeout: null
+  n_jobs: 1
+
+  # Threshold优化策略
+  threshold_optimization:
+    enabled: true
+    strategy: 'recall_first'           # 可选: 'f1', 'recall_first', 'balanced'
+    min_precision: 0.70                # 最小精度约束
+    recall_target: 0.65                # Recall目标值
+    num_thresholds: 201                # 扫描201个阈值点（更精细）
+
+# ============================================================================
+# 6. 分子指纹配置
+# ============================================================================
+fingerprints:
+  ECFP4:
+    enabled: true
+    nBits: 1024                        # 保持1024防止过拟合
+
+  MACCS:
+    enabled: true
+
+  RDKit:
+    enabled: true
+    nBits: 1024
+
+# ============================================================================
+# 7. 模型配置 - 扩展搜索空间
+# ============================================================================
+models:
+  # ===== 随机森林 - 当前表现最好的模型 =====
+  RandomForest:
+    enabled: true
+    optimize: true
+    n_trials: 100
+
+    search_space:
+      n_estimators: [100, 300]
+      max_depth: [5, 20]
+      min_samples_split: [10, 30]
+      min_samples_leaf: [4, 15]
+      max_features: ['sqrt', 'log2']
+
+  # ===== XGBoost - 需要更强的正则化 =====
+  XGBoost:
+    enabled: true
+    optimize: true
+    n_trials: 100
+
+    search_space:
+      n_estimators: [100, 400]
+      max_depth: [3, 10]
+      learning_rate: [0.005, 0.1]
+      subsample: [0.5, 0.9]
+      colsample_bytree: [0.5, 0.9]
+      reg_alpha: [1.0, 50.0]           # 大幅提高正则化
+      reg_lambda: [1.0, 50.0]
+      min_child_weight: [5, 20]
+
+  # ===== LightGBM - 增强正则化 =====
+  LightGBM:
+    enabled: true
+    optimize: true
+    n_trials: 100
+
+    search_space:
+      n_estimators: [100, 400]
+      max_depth: [3, 10]
+      learning_rate: [0.005, 0.1]
+      num_leaves: [15, 63]
+      subsample: [0.5, 0.9]
+      colsample_bytree: [0.5, 0.9]
+      reg_alpha: [1.0, 50.0]
+      reg_lambda: [1.0, 50.0]
+      min_child_samples: [20, 100]
+
+  # ===== SVM - 保持原配置 =====
+  SVM:
+    enabled: true
+    optimize: true
+    n_trials: 50
+    search_space:
+      C: [0.01, 10]
+      kernel: ['rbf', 'linear']
+      gamma: ['scale', 'auto']
+
+  # ===== 逻辑回归 =====
+  LogisticRegression:
+    enabled: true
+    optimize: true
+    n_trials: 50
+    search_space:
+      C: [0.001, 10]
+      penalty: ['l1', 'l2']
+
+# ============================================================================
+# 8. 可视化配置
+# ============================================================================
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_all_metrics: true
+  plot_training_time: true
+  plot_overfitting_analysis: true
+  plot_grouped_bar: true
+  plot_grouped_bar_all: true
+
+  # 新增可视化
+  plot_threshold_analysis: false       # 阈值分析曲线（可选）
+  plot_recall_precision_tradeoff: false # Recall-Precision权衡图（可选）
+
+  show_legend: false                   # 不显示图例
+  show_title: false                    # 不显示标题
+  dpi: 300
+
+# ============================================================================
+# 9. 改进功能开关
+# ============================================================================
+improvements:
+  reduced_fingerprint_bits: true
+  feature_scaling: true
+  enhanced_regularization: true
+  overfitting_diagnostics: true
+  class_imbalance_handling: true
+  threshold_optimization: true
+  save_detailed_predictions: true
+
+# ============================================================================
+# 10. 使用说明
+# ============================================================================
+#
+# 🚀 快速开始：
+# python stage1_complete_with_table.py --config config_improved_v9_with_table.yaml
+#
+# 📊 预期输出：
+# - CSV格式结果汇总表格（results/summary_table.csv）
+# - Excel格式结果汇总表格（results/summary_table.xlsx）- 带格式和高亮
+# - 所有原有输出（模型、预测、图表等）
+#
+# 📋 结果汇总表格包含：
+# - 模型名称
+# - 指纹类型
+# - ROC AUC
+# - 准确率
+# - 精确率
+# - 召回率
+# - F1分数
+# - MCC
+# - PR AUC
+#
+# ⚙️ 如果计算资源有限：
+# - 减少 optimization.n_trials 到 50
+# - 禁用部分模型
+#
+# 🎯 如果想要更高Recall：
+# - 调整 threshold_optimization.min_precision 到 0.65
+# - 增加 threshold_optimization.recall_target 到 0.70
+#
+# ============================================================================

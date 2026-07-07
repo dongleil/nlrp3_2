@@ -1,0 +1,30 @@
+run_name: NLRP3_7PZC_CRID3_Control
+receptor_pdbqt: /home/wyx/nlrp3_project/src/shouti_315/NLRP3_7PZC_chainA.pdbqt
+receptor_pdb:   /home/wyx/nlrp3_project/src/shouti_315/NLRP3_7PZC_chainA_fixed.pdb
+input_csv:      /home/wyx/nlrp3_project/crid3_test.csv
+output_dir:     /home/wyx/nlrp3_project/test_results
+box_center: [186.818, 198.697, 127.866]
+box_size:   [30.0, 30.0, 30.0]
+binding_cutoff: -7.0
+center_protein: true
+box_distance: 1.2
+box_type: dodecahedron
+admet_hard_filter: true
+use_api:           false
+admetlab_key:      null
+vina_executable: vina
+exhaustiveness:  16
+run_gnina:        false
+gnina_executable: gnina
+run_md:          true
+gmx_executable: /home/wyx/miniconda3/envs/nlrp3/bin.AVX2_256/gmx
+md_top_n:        1
+gpu_id:          '0'
+n_threads:       16
+final_top_n:     20
+scorer_weights:
+  admet_score:      0.15
+  vina_score_norm:  0.35
+  gnina_score_norm: 0.20
+  md_stability:     0.20
+  md_hbond:         0.10

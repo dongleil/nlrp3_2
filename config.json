@@ -1,0 +1,147 @@
+{
+  "project_info": {
+    "name": "NLRP3_Screening_Project",
+    "version": "1.0.0",
+    "description": "Multi-dimensional molecular screening for NLRP3 inhibitors",
+    "author": "Research Team",
+    "created_date": "2025-11-05"
+  },
+  
+  "data_config": {
+    "data_path": "data/processed/nlrp3_labeled_data.csv",
+    "smiles_column": "smiles",
+    "label_column": "label",
+    "test_size": 0.15,
+    "val_size": 0.15,
+    "random_state": 42
+  },
+  
+  "output_config": {
+    "base_dir": "results/training_experiments",
+    "save_models": true,
+    "save_figures": true,
+    "save_reports": true,
+    "figure_format": "png",
+    "figure_dpi": 300
+  },
+  
+  "stage1_config": {
+    "enabled": true,
+    "fingerprints": {
+      "ECFP4": {
+        "radius": 2,
+        "nBits": 2048
+      },
+      "MACCS": {
+        "nBits": 166
+      },
+      "RDKit": {
+        "nBits": 2048
+      }
+    },
+    "models": [
+      "RandomForest",
+      "XGBoost",
+      "LightGBM",
+      "SVM",
+      "LogisticRegression"
+    ],
+    "model_params": {
+      "RandomForest": {
+        "n_estimators": 100,
+        "max_depth": 20
+      },
+      "XGBoost": {
+        "n_estimators": 100,
+        "max_depth": 6,
+        "learning_rate": 0.1
+      },
+      "LightGBM": {
+        "n_estimators": 100,
+        "max_depth": 6,
+        "learning_rate": 0.1
+      }
+    }
+  },
+  
+  "stage2_config": {
+    "enabled": true,
+    "gnn_models": [
+      "GCN",
+      "GAT",
+      "AttentiveFP"
+    ],
+    "hyperparameters": {
+      "hidden_dims": [128, 256],
+      "num_layers": [2, 3],
+      "dropout": [0.1, 0.2],
+      "learning_rate": [0.001, 0.0001]
+    },
+    "training": {
+      "batch_size": 32,
+      "epochs": 100,
+      "early_stopping_patience": 20
+    }
+  },
+  
+  "stage3_config": {
+    "enabled": true,
+    "3d_models": [
+      "SchNet",
+      "DimeNet"
+    ],
+    "conformer_generation": {
+      "method": "ETKDG",
+      "num_conformers": 10,
+      "optimize": true
+    },
+    "hyperparameters": {
+      "hidden_dims": [128, 256],
+      "num_interactions": [3, 5],
+      "cutoff": 5.0,
+      "learning_rate": [0.001, 0.0001]
+    },
+    "training": {
+      "batch_size": 32,
+      "epochs": 100,
+      "early_stopping_patience": 20
+    }
+  },
+  
+  "stage4_config": {
+    "enabled": false,
+    "fusion_strategies": [
+      "early_fusion",
+      "late_fusion",
+      "attention_fusion"
+    ],
+    "components": {
+      "use_1d": true,
+      "use_2d": true,
+      "use_3d": true
+    },
+    "ensemble_methods": [
+      "voting",
+      "stacking",
+      "weighted_average"
+    ]
+  },
+  
+  "evaluation_config": {
+    "metrics": [
+      "roc_auc",
+      "accuracy",
+      "precision",
+      "recall",
+      "f1"
+    ],
+    "primary_metric": "roc_auc"
+  },
+  
+  "computing_config": {
+    "use_gpu": true,
+    "gpu_id": 0,
+    "num_workers": 4,
+    "seed": 42
+  }
+}

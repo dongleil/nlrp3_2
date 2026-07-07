@@ -1,0 +1,51 @@
+# ============================================================
+# 完整版虚拟筛选配置文件（包含药性过滤 + NLRP3特异性评分）
+# 对应脚本: screening_complete.py
+# ============================================================
+
+# 模型路径
+model_path: D:\dll\NLRP3_2\results\multimodal_final\MultiModal_Grand_Finale_最佳2_20260313_164725\models\MultiModal_1D_2D.pt
+model_config:
+  fusion_mode: "1D+2D"
+  hidden_dim: 112
+  dropout: 0.54
+  dmpnn_layers: 3
+  mol2vec_dim: 300
+  # 以下参数 1D+2D 模型不需要，但保留无影响
+  spherenet_layers: 3
+  spherenet_dropout: 0.3
+  num_spherical: 7
+  num_radial: 6
+  cutoff: 8.0
+
+# 输入数据库
+database_path: D:/dll/NLRP3_2/src/data/library1.csv
+
+# 输出目录
+output_dir: D:\dll\NLRP3_2\screening_results
+run_name: NLRP3_Screening_Complete
+
+# Mol2vec 模型（1D模态必需）
+mol2vec_path: D:\dll\NLRP3_2\data\mol2vec_model.pkl
+
+# 运行参数
+batch_size: 512
+num_workers: 16
+device: cuda
+
+# ===== 药性过滤开关（Stage0）=====
+apply_filter: true          # 是否应用药性过滤
+strict_filter: false        # 是否启用严格口服药标准
+nlrp3_filter: false         # 是否启用NLRP3结构预过滤（建议false，用软评分代替）
+
+# ===== NLRP3 特异性评分 =====
+apply_specificity_score: true   # 是否应用特异性软评分
+specificity_weight: 0.30        # 特异性分权重（综合分 = 模型分*(1-w) + 特异性分*w）
+
+# ===== 多样性后处理 =====
+apply_diversity_filter: true
+diversity_top_n: 500
+diversity_threshold: 0.68
+
+# ===== 自动保存 top N 文件 =====
+save_top_n: [20, 50, 100, 500]   # 会自动生成 top20_hits.csv, top50_hits.csv 等

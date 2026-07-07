@@ -1,0 +1,102 @@
+# ============================================================================
+# Stage 2: 快速测试配置（Scaffold Split数据）
+# 用于验证代码是否正常工作
+# ============================================================================
+
+experiment:
+  name: "Stage2_Quick_Test"
+  description: "Quick test with scaffold split data"
+  output_base: "results/training_experiments"
+  device: "auto"
+  random_seed: 42
+  mixed_precision: true
+  num_workers: 0
+
+data:
+  # ✅ 使用分层Scaffold Split数据
+  use_existing_split: true
+  train_path: "data/processed/scaffold_split/train.csv"
+  val_path: "data/processed/scaffold_split/val.csv"
+  test_path: "data/processed/scaffold_split/test.csv"
+
+  data_path: "data/processed/enhanced_dataset_with_decoys.csv"
+  test_size: 0.1
+  val_size: 0.1
+
+  batch_size: 32
+  shuffle_train: true
+
+  # 快速测试：禁用数据增强
+  augmentation:
+    enabled: false
+
+features:
+  use_enhanced: true
+  node_features:
+    dim: 53
+  edge_features:
+    dim: 15
+
+models:
+  # 快速测试：只训练一个模型
+  train_models:
+    - MPNN  # 最快的模型
+
+  MPNN:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 64      # ← 减小以加快速度
+    num_layers: 2            # ← 减少层数
+    dropout: 0.3
+    set2set_steps: 2
+
+training:
+  optimizer: "AdamW"
+  learning_rate: 0.001
+  weight_decay: 0.00005
+
+  scheduler: "CosineAnnealingWarmRestarts"
+  scheduler_params:
+    T_0: 5
+    T_mult: 2
+    eta_min: 0.000001
+
+  epochs: 20  # ← 快速测试：只训练20个epoch
+
+  early_stopping:
+    enabled: true
+    patience: 10
+
+  gradient_clipping:
+    enabled: true
+    max_norm: 1.0
+
+  loss_function: "CrossEntropyLoss"  # 标准损失
+
+  validate_every: 1
+  log_every: 5
+
+evaluation:
+  metrics:
+    - roc_auc
+    - accuracy
+    - precision
+    - recall
+    - f1
+    - mcc
+
+  # 快速测试：禁用TTA
+  test_time_augmentation:
+    enabled: false
+
+  visualizations:
+    - roc_curves
+    - confusion_matrix
+    - learning_curves
+
+output:
+  save_models: true
+  save_predictions: true
+  save_visualizations: true
+  save_logs: true
+  generate_report: true

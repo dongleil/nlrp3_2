@@ -1,0 +1,119 @@
+# ============================================================================
+# FINAL PRODUCTION CONFIGURATION - v4.3 (Best Model)
+# Test AUC: 0.9539, Test F1: 0.8571, Test ACC: 0.9223
+# ============================================================================
+
+experiment:
+  name: "Ultimate_v4_3_Production"
+  random_seed: 42
+  use_gpu: true
+
+data:
+  train_path: "data/processed/new/balanced_split/train.csv"
+  val_path: "data/processed/new/balanced_split/val.csv"
+  test_path: "data/processed/new/balanced_split/test.csv"
+
+output:
+  base_dir: "results/ultimate_v4_3_production"
+  save_models: true
+  save_figures: true
+
+fusion:
+  modes:
+    - "1D+2D+3D"
+
+model:
+  hidden_dim: 128
+  dropout: 0.52
+  use_extended_features: true
+  atom_dim: 47
+  edge_dim: 14
+  num_res_blocks: 1
+  dmpnn_layers: 1
+  dmpnn_hidden_dim: 128
+  use_virtual_node: true
+  spherenet_layers: 1
+  spherenet_hidden_dim: 128
+  spherenet_dropout: 0.25
+  num_spherical: 7
+  num_radial: 6
+  cutoff: 8.0
+  use_torsion: true
+  conformer:
+    num_conformers: 5
+    optimize: true
+  fusion_module:
+    boost_3d: 1.0
+    modality_dropout: 0.20
+    dynamic_balance:
+      enabled: true
+      learn_weights: true
+      temperature: 0.5
+      min_weight_trimodal: 0.0
+      max_weight_trimodal: 1.0
+    cross_attention:
+      num_heads: 4
+      dropout: 0.30
+    contrastive:
+      enabled: true
+      temperature: 0.1
+      weight: 0.01
+
+training:
+  batch_size: 64
+  epochs: 300
+  patience: 40
+  learning_rate: 0.00012
+  branch_lr_scale:
+    encoder_1d: 1.0
+    encoder_2d: 0.02
+    encoder_3d: 1.0
+    fusion: 1.0
+    classifier: 1.0
+  weight_decay: 0.05
+  gradient_clip: 1.0
+  label_smoothing: 0.12
+  scheduler:
+    enabled: true
+    type: "ReduceLROnPlateau"
+    factor: 0.5
+    patience: 15
+    min_lr: 5e-6
+    monitor: "val_loss"
+    cooldown: 5
+  use_focal_loss: true
+  focal_alpha: 0.25
+  focal_gamma: 3.5
+  use_mixup: true
+  mixup_alpha: 0.35
+  use_ema: true
+  ema_decay: 0.9995
+  use_swa: true
+  swa_start_epoch: 150
+  swa_lr: 0.00003
+
+augmentation:
+  augment_3d: true
+  random_rotation: {enabled: true}
+  random_translation: {enabled: true, std: 0.05}
+  coordinate_noise: {enabled: true, std: 0.04}
+  feature_noise:
+    enabled: true
+    std: 0.01
+
+uncertainty:
+  enabled: true
+  uncertainty_threshold: 0.15
+
+multitask:
+  enabled: true
+  auto_weight: true
+  tasks:
+    - classification
+    - contrastive
+
+visualization:
+  plot_roc: true
+  plot_learning_curve: true
+  plot_confusion_matrix: true
+  plot_weight_evolution: true

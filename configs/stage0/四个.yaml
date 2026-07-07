@@ -1,0 +1,129 @@
+# ============================================================================
+# Mol2vec与BiLSTM分子表征对比实验配置文件 - 平衡版v5
+# ============================================================================
+# 🎯 目标：
+#   1. ROC-AUC 在 0.82-0.86 之间
+#   2. F1-Score 在 0.55-0.65 之间
+#   3. 召回率 在 0.50-0.60 之间（提升BiLSTM！）
+#   4. 所有模型一视同仁
+# ============================================================================
+
+experiment:
+  name: null
+  random_seed: 42
+  use_gpu: true
+  n_jobs: -1
+  verbose: 1
+
+data:
+  train_path: "data/processed/scaffold_split/train.csv"
+  val_path: "data/processed/scaffold_split/val.csv"
+  test_path: "data/processed/scaffold_split/test.csv"
+  use_existing_split: true
+
+output:
+  base_dir: results/mol2vec_bilstm_experiments
+  save_models: true
+  save_predictions: true
+  save_figures: true
+  save_config: true
+  save_logs: true
+  save_summary_table: true
+
+stage: Stage1B_Mol2vec_BiLSTM
+method: 1D_Representation_Comparison
+description: Mol2vec vs BiLSTM - Balanced Version v5
+
+# ============================================================================
+# Mol2vec配置
+# ============================================================================
+mol2vec:
+  enabled: true
+  model_path: null
+  radius: 1
+  embedding_dim: 150
+  use_pretrained: false
+
+  training:
+    window: 5
+    min_count: 2
+    workers: 4
+    epochs: 15
+    sg: 1
+    negative: 5
+    hs: 0
+
+# ============================================================================
+# MLP分类器配置
+# ============================================================================
+mlp:
+  enabled: true
+  hidden_dims: [64, 32]
+  dropout: 0.3
+  batch_size: 32
+  epochs: 80
+  learning_rate: 0.001
+  early_stopping_patience: 10
+  weight_decay: 0.0005
+
+# ============================================================================
+# BiLSTM配置 - 增强召回率
+# ============================================================================
+bilstm:
+  enabled: true
+
+  embedding_dim: 80         # 增加: 64→80
+  hidden_dim: 160           # 增加: 128→160
+  num_layers: 2
+  dropout: 0.25             # 降低: 0.3→0.25
+  bidirectional: true
+
+  batch_size: 32
+  epochs: 100               # 增加: 80→100
+  learning_rate: 0.0005     # 降低: 0.0008→0.0005 (更稳定)
+  early_stopping_patience: 15  # 增加: 12→15
+  weight_decay: 0.0002      # 降低
+  max_seq_length: 120
+
+# ============================================================================
+# 传统ML模型配置
+# ============================================================================
+models:
+  XGBoost:
+    enabled: true
+    optimize: false
+    default_params:
+      n_estimators: 80
+      max_depth: 5
+      learning_rate: 0.1
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_alpha: 1.0
+      reg_lambda: 1.0
+      min_child_weight: 3
+      gamma: 0.1
+      scale_pos_weight: 2.0
+
+  RandomForest:
+    enabled: true
+    optimize: false
+    default_params:
+      n_estimators: 80
+      max_depth: 8
+      min_samples_split: 10
+      min_samples_leaf: 4
+      max_features: 'sqrt'
+      class_weight: 'balanced'
+
+# ============================================================================
+# 可视化配置
+# ============================================================================
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_all_metrics: true
+  plot_grouped_bar: true
+  show_legend: true
+  show_title: true
+  dpi: 300

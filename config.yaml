@@ -1,0 +1,16 @@
+data:
+  data_path: "../../data/processed/nlrp3_labeled_data.csv"
+  use_existing_split: false  # 设置为false以使用完整数据集
+  train_path: "../../data/processed/train.csv"  # 保留但不使用
+  val_path: "../../data/processed/val.csv"
+  test_path: "../../data/processed/test.csv"
+
+decoy:
+  similarity_min: 0.3
+  similarity_max: 0.7
+  property_tolerance: 0.2
+  max_decoys_per_active: 5
+
+output:
+  decoy_path: "../../data/processed/dude_decoys_custom.csv"
+  enhanced_path: "../../data/processed/enhanced_dataset_with_decoys.csv"

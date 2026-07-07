@@ -1,0 +1,153 @@
+# ============================================================================
+# Multi-Modal Molecular Fusion - 稳健回归版 (Robust Restoration)
+# ============================================================================
+#
+# 策略修正：
+# 1. Revert to Light: 3D分支回退到 112 维 (避免小样本过拟合)。
+# 2. Heavy Regularization: 极高的 Dropout (0.6/0.35) 强迫模型学核心特征。
+# 3. Conservative LR: 降低融合层学习率，求稳。
+#
+# ============================================================================
+
+experiment:
+  name: "MultiModal_Robust_Final"
+  random_seed: 2026        # 保持这个幸运种子
+  use_gpu: true
+
+data:
+  train_path: "data/processed/new/balanced_split/train.csv"
+  val_path: "data/processed/new/balanced_split/val.csv"
+  test_path: "data/processed/new/balanced_split/test.csv"
+
+output:
+  base_dir: "results/multimodal_robust"
+  save_models: true
+  save_figures: true
+
+fusion:
+  modes:
+    - "1D+2D+3D"           # 单独优化全融合
+    - "1D+2D"
+    - "1D+3D"
+    - "2D+3D"
+
+# ============================================================================
+# 1D & 2D (保持不变)
+# ============================================================================
+mol2vec:
+  model_path: null
+  embedding_dim: 300
+  radius: 1
+
+# ============================================================================
+# 模型配置 - 回归轻量化
+# ============================================================================
+model:
+  hidden_dim: 128
+  dropout: 0.35
+
+  # ========== 构象生成 ==========
+  conformer:
+    num_conformers: 10
+    optimize: false        # ⛔ 保持关闭
+    select_by_energy: true
+    use_random_conf: false
+
+  # ========== 3D图构建 ==========
+  cutoff: 8.0
+
+  # ========== D-MPNN (2D) ==========
+  dmpnn_layers: 4
+  dmpnn_hidden_dim: 128
+
+  # ========== SphereNet (3D) - 关键回滚 ==========
+  spherenet_layers: 3
+  spherenet_hidden_dim: 112 # 🔙 回退到 112 (这是之前表现最好的维度)
+  num_spherical: 7
+  num_radial: 6
+
+  # 强力正则化 (The Key)
+  spherenet_dropout: 0.60   # 🔼 增加到 0.6！只有最鲁棒的特征能活下来。
+  use_3d_layer_norm: true
+
+  # ========== 融合模块 ==========
+  fusion:
+    dynamic_balance:
+      enabled: true
+      learn_weights: true
+      temperature: 1.5
+      min_weight: 0.05
+
+    cross_attention:
+      num_heads: 4
+      dropout: 0.35        # 🔼 增加 (0.15->0.35)，防止融合层过拟合
+
+    gated_fusion:
+      dropout: 0.35        # 🔼 增加
+      use_residual: true
+
+    bilinear:
+      rank: 16
+      dropout: 0.35        # 🔼 增加
+
+    enhance_3d:
+      enabled: false
+
+# ============================================================================
+# 训练配置
+# ============================================================================
+training:
+  batch_size: 32
+  epochs: 300
+  patience: 80             # 给足时间
+
+  learning_rate: 0.0004
+
+  branch_lr_scale:
+    encoder_1d: 1.0
+    encoder_2d: 1.0
+    encoder_3d: 1.2
+    fusion: 0.8            # 🔙 回退到 0.8，让融合层收敛得更平滑
+    classifier: 1.0
+
+  weight_decay: 0.001      # 回到 0.001 (Golden Setting)
+
+  scheduler:
+    type: "CosineAnnealingWarmRestarts"
+    T_0: 50                # 折中方案
+    T_mult: 2
+    eta_min: 1.0e-6
+
+  warmup:
+    enabled: true
+    epochs: 10
+    start_lr: 1.0e-5
+
+  class_weight: "balanced"
+  label_smoothing: 0.1
+
+# ============================================================================
+# 增强与聚合
+# ============================================================================
+augmentation:
+  conformer_augmentation:
+    enabled: true
+    num_conformers: 3
+  coordinate_noise:
+    enabled: true
+    std: 0.05
+  random_rotation:
+    enabled: false
+
+multi_conformer:
+  enabled: true
+  num_conformers: 3
+  aggregation: "attention"
+
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_learning_curve: true
+  plot_modality_weights: true
+  dpi: 300

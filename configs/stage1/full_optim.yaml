@@ -1,0 +1,190 @@
+# ============================================================================
+# Stage 1 训练配置文件 - 改进版（防止过拟合）
+# ============================================================================
+# 文件名: config/training_config_improved.yaml
+# 
+# 关键改进：
+# 1. ✅ 降低指纹维度 (2048 → 1024)
+# 2. ✅ 增强正则化约束
+# 3. ✅ 更保守的超参数搜索空间
+# 4. ✅ 添加过拟合诊断
+# 
+# 使用方法：
+#   python stage1_1d_fingerprint_improved.py --config config/training_config_improved.yaml
+# ============================================================================
+
+# 实验基本设置
+experiment:
+  random_seed: 42
+  use_gpu: false
+  n_jobs: -1        # 使用所有CPU核心
+  verbose: 1
+
+# 数据配置
+data:
+  train_path: data/processed/scaffold_split/train.csv
+  val_path: data/processed/scaffold_split/val.csv
+  test_path: data/processed/scaffold_split/test.csv
+  use_existing_split: true
+
+# 输出配置
+output:
+  base_dir: results/training_experiments
+  save_models: true
+  save_predictions: true
+  save_figures: true
+  save_config: true
+  save_logs: true
+
+# 实验描述
+stage: Stage1_1D_Improved
+method: FullOptimization_AntiOverfitting
+description: |
+  Complete optimization with improved regularization to prevent overfitting.
+  Key improvements:
+  - Reduced fingerprint dimensions (2048 → 1024)
+  - Enhanced L1/L2 regularization
+  - Lower max_depth for tree models
+  - Feature scaling for SVM/LR
+  - Overfitting diagnostics
+
+# 优化配置
+optimization:
+  enabled: true
+  n_trials: 50
+  timeout: null
+  n_jobs: 1
+
+# 分子指纹配置（改进：降低维度）
+fingerprints:
+  ECFP4:
+    enabled: true
+    nBits: 1024      # 改进：从2048降低到1024
+
+  MACCS:
+    enabled: true    # 保持166位不变
+
+  RDKit:
+    enabled: true
+    nBits: 1024      # 改进：从2048降低到1024
+
+# 模型配置（改进：增强正则化）
+models:
+  # ========================================
+  # Random Forest（改进：降低复杂度）
+  # ========================================
+  RandomForest:
+    enabled: true
+    optimize: true
+    n_trials: 50
+    search_space:
+      n_estimators: [50, 200]            # 改进：从300降低到200
+      max_depth: [3, 15]                 # 改进：从30降低到15
+      min_samples_split: [5, 20]         # 改进：从2提高到5
+      min_samples_leaf: [2, 10]          # 改进：从1提高到2
+      max_features: ['sqrt', 'log2']     # 改进：限制特征数
+
+  # ========================================
+  # XGBoost（改进：增强正则化）
+  # ========================================
+  XGBoost:
+    enabled: true
+    optimize: true
+    n_trials: 50
+    search_space:
+      n_estimators: [50, 200]            # 改进：从300降低到200
+      max_depth: [2, 8]                  # 改进：从10降低到8
+      learning_rate: [0.01, 0.2]         # 改进：从0.3降低到0.2
+      subsample: [0.6, 0.9]              # 改进：从1.0降低到0.9
+      colsample_bytree: [0.6, 0.9]       # 改进：从1.0降低到0.9
+      reg_alpha: [0.1, 10.0]             # 改进：添加L1正则化（原无）
+      reg_lambda: [0.1, 10.0]            # 改进：添加L2正则化（原无）
+      min_child_weight: [1, 10]          # 改进：添加最小子节点权重
+
+  # ========================================
+  # LightGBM（改进：增强正则化）
+  # ========================================
+  LightGBM:
+    enabled: true
+    optimize: true
+    n_trials: 50
+    search_space:
+      n_estimators: [50, 200]            # 改进：从300降低到200
+      max_depth: [2, 8]                  # 改进：从10降低到8
+      learning_rate: [0.01, 0.2]         # 改进：从0.3降低到0.2
+      num_leaves: [10, 50]               # 改进：从100降低到50
+      subsample: [0.6, 0.9]              # 改进：从1.0降低到0.9
+      colsample_bytree: [0.6, 0.9]       # 改进：添加列采样
+      reg_alpha: [0.1, 10.0]             # 改进：添加L1正则化（原无）
+      reg_lambda: [0.1, 10.0]            # 改进：添加L2正则化（原无）
+      min_child_samples: [10, 50]        # 改进：从20提高到最小10
+
+  # ========================================
+  # SVM（改进：降低C范围，添加标准化）
+  # ========================================
+  SVM:
+    enabled: true
+    optimize: true
+    n_trials: 30
+    search_space:
+      C: [0.01, 10]                      # 改进：从100降低到10
+      kernel: ['rbf', 'linear']
+      gamma: ['scale', 'auto']
+    # 注：SVM会自动使用StandardScaler标准化
+
+  # ========================================
+  # Logistic Regression（改进：降低C范围）
+  # ========================================
+  LogisticRegression:
+    enabled: true
+    optimize: true
+    n_trials: 30
+    search_space:
+      C: [0.001, 10]                     # 改进：从100降低到10
+      penalty: ['l1', 'l2']
+    # 注：LR会自动使用StandardScaler标准化
+
+# 可视化配置
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_all_metrics: true
+  plot_training_time: true
+  plot_overfitting_analysis: true        # 新增：过拟合分析图
+  dpi: 300
+
+# 改进项标记（用于记录）
+improvements:
+  reduced_fingerprint_bits: true         # 降低指纹维度
+  feature_scaling: true                  # 特征标准化
+  enhanced_regularization: true          # 增强正则化
+  overfitting_diagnostics: true          # 过拟合诊断
+
+# ============================================================================
+# 配置说明
+# ============================================================================
+# 
+# 1. 指纹维度降低：
+#    - ECFP4/RDKit: 2048 → 1024位
+#    - 目的：减少特征数量，降低过拟合风险
+# 
+# 2. 正则化增强：
+#    - XGBoost/LightGBM: 添加reg_alpha和reg_lambda
+#    - 目的：惩罚模型复杂度，提高泛化能力
+# 
+# 3. 模型复杂度降低：
+#    - max_depth: 降低树的深度
+#    - min_samples: 提高最小样本要求
+#    - 目的：防止模型过度拟合训练数据
+# 
+# 4. 特征标准化：
+#    - SVM/LR自动使用StandardScaler
+#    - 目的：改善模型收敛和性能
+# 
+# 5. 过拟合诊断：
+#    - 计算Train-Test性能差距
+#    - 生成过拟合分析可视化
+#    - 目的：及时发现和量化过拟合问题
+# 
+# ============================================================================

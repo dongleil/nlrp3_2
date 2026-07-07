@@ -1,0 +1,10 @@
+data:
+  # 如果你需要用全数据集，保留此行(可选)
+  data_path: "../../data/processed/nlrp3_labeled_data.csv"
+
+  use_existing_split: true
+
+  # scaffold split 完整路径（相对路径）
+  train_path: "../../data/processed/scaffold_split/train.csv"
+  val_path: "../../data/processed/scaffold_split/val.csv"
+  test_path: "../../data/processed/scaffold_split/test.csv"

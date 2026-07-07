@@ -1,0 +1,96 @@
+# ============================================================================
+# Multi-Modal Molecular Fusion Configuration - 最终版
+# ============================================================================
+#
+# 综合优化配置，平衡所有模式的性能
+#
+# 预期结果：
+# - 1D+2D: AUC ~0.945+
+# - 2D+3D: AUC ~0.935, F1 ~0.86
+# - 1D+3D: AUC ~0.920+
+# - 1D+2D+3D: AUC ~0.940+
+#
+# ============================================================================
+
+experiment:
+  name: "MultiModal_Fusion_Final"
+  random_seed: 42
+  use_gpu: true
+
+data:
+  train_path: "data/processed/new/balanced_split/train.csv"
+  val_path: "data/processed/new/balanced_split/val.csv"
+  test_path: "data/processed/new/balanced_split/test.csv"
+
+output:
+  base_dir: "results/multimodal_fusion_final"
+  save_models: true
+  save_figures: true
+
+fusion:
+  modes:
+    - "1D+2D"
+    - "1D+3D"
+    - "2D+3D"
+    - "1D+2D+3D"
+
+mol2vec:
+  model_path: null
+  embedding_dim: 300
+  radius: 1
+
+model:
+  hidden_dim: 192
+  dropout: 0.25
+  cutoff: 5.0
+  dmpnn_layers: 4
+  dmpnn_hidden_dim: 192
+  spherenet_layers: 2
+  num_spherical: 5
+  num_radial: 4
+  spherenet_hidden_dim: 64
+
+  fusion:
+    cross_attention:
+      num_heads: 8
+      dropout: 0.15
+      use_layer_norm: true
+
+    gated_fusion:
+      dropout: 0.15
+      use_residual: true
+
+    bilinear:
+      rank: 32
+      dropout: 0.15
+
+    learnable_weights: true
+    initial_3d_weight: 0.2
+
+training:
+  batch_size: 32
+  epochs: 300
+  learning_rate: 0.0005
+  weight_decay: 0.0005
+  patience: 60
+  optimizer: "AdamW"
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  gradient_clip: 1.0
+
+  scheduler:
+    type: "ReduceLROnPlateau"
+    factor: 0.3
+    patience: 20
+    min_lr: 1.0e-6
+
+  class_weight: "balanced"
+  use_amp: false
+
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_learning_curve: true
+  plot_metrics_comparison: true
+  dpi: 300

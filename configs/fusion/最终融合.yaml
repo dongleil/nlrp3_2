@@ -1,0 +1,119 @@
+# ============================================================
+# config_v4_4.yaml — 基于 v4.3 实际训练曲线的针对性修复
+# ============================================================
+# v4.3 → v4.4 核心改动：
+#   [P1] 过拟合持续恶化（train→1.0，gap epoch650=0.082）
+#        → dropout/spherenet_dropout/weight_decay/modality_drop_prob/label_smoothing 全面加强
+#   [P2] patience 过大（有效训练仅~470 epoch，白跑至 650）
+#        → epochs 650→550，patience 220→160
+#   [P3] warmup 过短（前期收敛过快，gap 迅速反弹）
+#        → warmup_pct 0.20→0.25
+#   [P4] balance loss epoch200 后归零，约束失效
+#        → balance_loss_weight 0.15→0.08
+#   [新增] SWA（随机权重平均，epoch≥300 启用）
+#   [新增] 1D mol2vec 训练时高斯噪声增强（std=0.02）
+# ============================================================
+
+experiment:
+  name: "NLRP3_v4_4_Optimized"
+
+# ------------------------------------------------------------
+# 数据路径
+# ------------------------------------------------------------
+data:
+  train_path: "data/processed/new/balanced_split/train.csv"
+  val_path:   "data/processed/new/balanced_split/val.csv"
+  test_path:  "data/processed/new/balanced_split/test.csv"
+
+# ------------------------------------------------------------
+# 输出目录
+# ------------------------------------------------------------
+output:
+  base_dir: "results/tuned_v4_4"
+
+# ------------------------------------------------------------
+# 实验列表（按顺序执行，结果合并汇总）
+# ------------------------------------------------------------
+experiments:
+  - fusion_mode: "2D"
+    fusion_type: "none"
+  - fusion_mode: "1D+2D+3D"
+    fusion_type: "self_attention"
+
+# ------------------------------------------------------------
+# 模型结构超参
+# ------------------------------------------------------------
+model:
+  hidden_dim: 128
+  atom_dim: 47
+  edge_dim: 14
+
+  # ── 1D (Mol2Vec + ResNet) ───────────────────────────────
+  mol2vec_dim: 300
+  num_res_blocks: 1             # 已最小，保持
+
+  # ── 2D (D-MPNN) ─────────────────────────────────────────
+  dmpnn_layers: 5
+  use_virtual_node: true
+
+  # ── 3D (SchNet) ──────────────────────────────────────────
+  spherenet_layers: 8
+  spherenet_dropout: 0.35       # [v4.4] ↑ 0.32→0.35（3D 权重最高，加强正则）
+  cutoff: 10.0
+
+  # ── 共享 Dropout ─────────────────────────────────────────
+  dropout: 0.48                 # [v4.4] ↑ 0.45→0.48（train→1.0 硬过拟合）
+
+  # ── Fusion Transformer ───────────────────────────────────
+  fusion_num_heads: 8
+  fusion_num_layers: 2
+
+  # ── Modality Balance Loss（软边界惩罚）───────────────────
+  # 策略：ReLU(w - upper) + ReLU(lower - w)
+  # 在 [lower, upper] 内 attention 完全自由，不强制均匀
+  balance_loss_weight: 0.08     # [v4.4] ↓ 0.15→0.08（epoch200后已归零，进一步松绑）
+  balance_upper: 0.55           # 保持
+  balance_lower: 0.18           # 保持（v4.3 调整后 2D 已达目标）
+
+# ------------------------------------------------------------
+# 训练超参
+# ------------------------------------------------------------
+training:
+  batch_size: 64
+
+  # ── 训练轮次 & 早停 ──────────────────────────────────────
+  epochs: 550                   # [v4.4] ↓ 650→550（best epoch~470，后续无效）
+  patience: 160                 # [v4.4] ↓ 220→160（配合更短有效训练窗口）
+
+  # ── 学习率 & 正则 ─────────────────────────────────────────
+  learning_rate: 0.00020        # [v4.4] ↓ 微调（配合更强 L2）
+  weight_decay: 0.028           # [v4.4] ↑ 0.022→0.028（最直接的过拟合抑制）
+
+  # ── LR Warmup（OneCycleLR pct_start）─────────────────────
+  warmup_pct: 0.25              # [v4.4] ↑ 0.20→0.25（0.20 收敛过快，前期 gap 迅速反弹）
+
+  # ── 模态丢弃 & 标签平滑 ───────────────────────────────────
+  modality_drop_prob: 0.48      # [v4.4] ↑ 0.45→0.48（与 dropout 同步）
+  label_smoothing: 0.18         # [v4.4] ↑ 0.15→0.18（软化标签，防止记忆训练集）
+
+  # ── SWA（随机权重平均）[v4.4 新增] ────────────────────────
+  # epoch >= swa_start_epoch 时启用，与 EMA 并行
+  # 训练结束前自动 update_bn，额外保存 *_swa.pt
+  use_swa: true
+  swa_start_epoch: 300          # val AUC 通常在 epoch300+ 趋于稳定
+
+  # ── 1D 特征噪声增强 [v4.4 新增] ──────────────────────────
+  # 仅在训练时对 mol2vec 特征加高斯噪声，验证/测试集不加
+  mol2vec_noise_std: 0.02
+
+  # ── 其他训练配置 ──────────────────────────────────────────
+  use_focal_loss: true          # Focal Loss（alpha=0.25, gamma=2.0）
+  ema_decay: 0.9998             # EMA 衰减系数
+
+  # ── 分支学习率缩放 ───────────────────────────────────────
+  branch_lr_scale:
+    encoder_1d: 0.10            # [v4.4] ↓ 0.12→0.10（1D 权重后期仍略偏高）
+    encoder_2d: 2.5             # 保持（2D 权重已达 ~0.33，目标达成）
+    encoder_3d: 0.80            # [v4.4] ↓ 0.85→0.80（3D 权重最高，轻压）
+    fusion: 0.8                 # 保持
+    classifier: 1.0             # 保持

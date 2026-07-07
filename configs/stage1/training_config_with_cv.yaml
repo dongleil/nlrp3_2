@@ -1,0 +1,327 @@
+# ============================================================================
+# Stage 1 调参优化配置 v9.1 - 新增结果汇总表格功能
+# ============================================================================
+# 🎯 优化目标：
+#   1. 提升Recall: 0.349 → >0.60
+#   2. 减少过拟合: recall_gap 0.293 → <0.15
+#   3. 保持Precision在合理范围 (>0.70)
+#   4. 优化F1-Score和MCC
+#
+# 🆕 新增功能：
+#   - 自动生成结果汇总表格（CSV + Excel）
+#   - 包含所有关键指标对比
+#   - 高亮最佳模型结果
+#
+# 📊 当前最佳结果分析：
+#   - RandomForest+ECFP4: Recall=0.587 (最接近目标)
+#   - XGBoost需要更强的正则化和更激进的threshold策略
+#
+# 🔧 关键改进：
+#   1. 使用论文中的固定参数替代超参数搜索
+#   2. 统一特征选择策略（k=300, f_classif）
+#   3. 统一数据集分割（8:1:1, stratify）
+#   4. 使用固定阈值和最优K值
+#   5. 增加Optuna trials到100次
+# ============================================================================
+
+# ============================================================================
+# 1. 实验基本设置
+# ============================================================================
+experiment:
+  name: null                           # 自动从数据集路径提取
+  random_seed: 42
+  use_gpu: false
+  n_jobs: -1
+  verbose: 1
+
+# ============================================================================
+# 2. 数据配置
+# ============================================================================
+data:
+  train_path: data/src/nlrp3_dataset/train.csv
+  val_path: data/src/nlrp3_dataset/val.csv
+  test_path: data/src/nlrp3_dataset/test.csv
+  use_existing_split: true
+
+# ============================================================================
+# 3. 输出配置
+# ============================================================================
+output:
+  base_dir: results/training_experiments
+  save_models: true
+  save_predictions: true
+  save_figures: true
+  save_config: true
+  save_logs: true
+  save_summary_table: true            # 🆕 保存结果汇总表格
+
+# ============================================================================
+# 4. 实验描述
+# ============================================================================
+stage: Stage1_1D_Optimized
+method: AntiOverfitting_HighRecall_v9.1_WithSummaryTable_FixedParams
+description: |
+  Using fixed hyperparameters from paper:
+  - Fixed model parameters for all models
+  - Unified feature selection (k=300, f_classif)
+  - Unified data splitting (8:1:1, stratify)
+  - RF threshold=0.4, KNN optimal_k=13
+  - 🆕 Automatic results summary table generation
+
+# ============================================================================
+# 5. 超参数优化配置
+# ============================================================================
+optimization:
+  enabled: false                       # 禁用超参数搜索，使用固定参数
+  n_trials: 100
+  timeout: null
+  n_jobs: 1
+
+  # Threshold优化策略
+  threshold_optimization:
+    enabled: false                     # 禁用阈值优化，RF使用固定0.4阈值
+    strategy: 'recall_first'
+    min_precision: 0.70
+    recall_target: 0.65
+    num_thresholds: 201
+
+# ============================================================================
+# 6. 特征选择配置（统一配置，除RF外所有模型使用）
+# ============================================================================
+feature_selection:
+  enabled: true                        # RF不使用特征选择
+  k: 300
+  score_func: 'f_classif'
+
+# ============================================================================
+# 7. 分子指纹配置
+# ============================================================================
+fingerprints:
+  ECFP4:
+    enabled: true
+    nBits: 1024
+
+  MACCS:
+    enabled: true
+
+  RDKit:
+    enabled: true
+    nBits: 1024
+
+# ============================================================================
+# 8. 模型配置 - 使用论文固定参数
+# ============================================================================
+models:
+  # ===== 随机森林 - 固定参数，阈值0.4 =====
+  RandomForest:
+    enabled: true
+    optimize: false
+    use_feature_selection: false       # RF不使用特征选择
+    fixed_threshold: 0.4
+
+    fixed_params:
+      n_estimators: 100
+      max_depth: 15
+      min_samples_split: 10
+      min_samples_leaf: 5
+      max_features: 'sqrt'
+      class_weight: 'balanced'
+      random_state: 42
+      n_jobs: -1
+      verbose: 0
+
+  # ===== SVM - LinearSVC + 概率校准 =====
+  SVM:
+    enabled: true
+    optimize: false
+    use_feature_selection: true
+
+    fixed_params:
+      C: 1.0
+      class_weight: 'balanced'
+      random_state: 42
+      max_iter: 1000
+      tol: 0.001
+      verbose: 1
+
+    calibration:
+      enabled: true
+      cv: 3
+      method: 'sigmoid'
+
+  # ===== KNN - 最优K=13 =====
+  KNN:
+    enabled: true
+    optimize: false
+    use_feature_selection: true
+
+    k_search:
+      enabled: false                   # 不搜索K值，直接使用optimal_k=13
+      k_range: [3, 16]
+
+    fixed_params:
+      n_neighbors: 13                  # 使用最优K值
+      weights: 'distance'
+      metric: 'minkowski'
+      p: 2
+      n_jobs: -1
+
+  # ===== 逻辑回归 - LR + 概率校准 =====
+  LogisticRegression:
+    enabled: true
+    optimize: false
+    use_feature_selection: true
+
+    fixed_params:
+      C: 1.0
+      class_weight: 'balanced'
+      random_state: 42
+      max_iter: 1000
+      solver: 'liblinear'
+      penalty: 'l2'
+      verbose: 1
+
+    calibration:
+      enabled: true
+      cv: 5
+      method: 'sigmoid'
+
+  # ===== 决策树 - DT + 概率校准 =====
+  DecisionTree:
+    enabled: true
+    optimize: false
+    use_feature_selection: true
+
+    fixed_params:
+      criterion: 'gini'
+      max_depth: 10
+      min_samples_split: 10
+      min_samples_leaf: 5
+      max_features: 'sqrt'
+      class_weight: 'balanced'
+      random_state: 42
+      min_impurity_decrease: 0.001
+
+    calibration:
+      enabled: true
+      cv: 5
+      method: 'isotonic'
+
+  # ===== XGBoost - 保持原搜索配置 =====
+  XGBoost:
+    enabled: true
+    optimize: true
+    use_feature_selection: true
+    n_trials: 100
+
+    search_space:
+      n_estimators: [100, 400]
+      max_depth: [3, 10]
+      learning_rate: [0.005, 0.1]
+      subsample: [0.5, 0.9]
+      colsample_bytree: [0.5, 0.9]
+      reg_alpha: [1.0, 50.0]
+      reg_lambda: [1.0, 50.0]
+      min_child_weight: [5, 20]
+
+  # ===== LightGBM - 保持原搜索配置 =====
+  LightGBM:
+    enabled: true
+    optimize: true
+    use_feature_selection: true
+    n_trials: 100
+
+    search_space:
+      n_estimators: [100, 400]
+      max_depth: [3, 10]
+      learning_rate: [0.005, 0.1]
+      num_leaves: [15, 63]
+      subsample: [0.5, 0.9]
+      colsample_bytree: [0.5, 0.9]
+      reg_alpha: [1.0, 50.0]
+      reg_lambda: [1.0, 50.0]
+      min_child_samples: [20, 100]
+
+# ============================================================================
+# 9. DNN配置（如果使用）
+# ============================================================================
+DNN:
+  enabled: false                       # 默认禁用，需要时启用
+  use_feature_selection: true
+
+  architecture:
+    input_size: null                   # 自动从特征维度获取
+    layer1: 256
+    layer2: 128
+    layer3: 64
+    output: 1
+    dropout: 0.3
+
+  training:
+    epochs: 60
+    learning_rate: 0.001
+    batch_size: 32
+    patience: 10
+    optimizer: 'Adam'
+    loss: 'BCELoss'
+
+# ============================================================================
+# 10. 可视化配置
+# ============================================================================
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_all_metrics: true
+  plot_training_time: true
+  plot_overfitting_analysis: true
+  plot_grouped_bar: true
+  plot_grouped_bar_all: true
+
+  show_legend: false
+  show_title: false
+  dpi: 300
+
+# ============================================================================
+# 11. 改进功能开关
+# ============================================================================
+improvements:
+  reduced_fingerprint_bits: true
+  feature_scaling: true
+  enhanced_regularization: true
+  overfitting_diagnostics: true
+  class_imbalance_handling: true
+  threshold_optimization: false        # RF使用固定阈值0.4
+  save_detailed_predictions: true
+
+# ============================================================================
+# 12. 使用说明
+# ============================================================================
+#
+# 🚀 快速开始：
+# python stage1_complete_with_table.py --config config_improved_v9_with_table.yaml
+#
+# 📊 预期输出：
+# - CSV格式结果汇总表格（results/summary_table.csv）
+# - Excel格式结果汇总表格（results/summary_table.xlsx）- 带格式和高亮
+# - 所有原有输出（模型、预测、图表等）
+#
+# 📋 结果汇总表格包含：
+# - 模型名称
+# - 指纹类型
+# - ROC AUC
+# - 准确率
+# - 精确率
+# - 召回率
+# - F1分数
+# - MCC
+# - PR AUC
+#
+# 🔧 模型配置说明：
+# - RF: 固定参数 + 阈值0.4 + 无特征选择
+# - SVM/LR/DT: 固定参数 + 概率校准 + 特征选择(k=300)
+# - KNN: 固定K=13 + 特征选择(k=300)
+# - XGBoost/LightGBM: 保持超参数搜索
+# - 所有模型统一数据分割: 8:1:1, stratify, random_state=42
+#
+# ============================================================================

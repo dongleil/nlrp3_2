@@ -1,0 +1,219 @@
+# ============================================================================
+# Stage 1 最终有效配置 v9.3 - 真正解决问题
+# ============================================================================
+# 📊 问题回顾：
+#   v8.1原始: Recall=0.35❌ Precision=0.96✅ (Recall太低)
+#   v9.1针对: Recall=0.70✅ Precision=0.50❌ (Precision崩盘)
+#   v9.2平衡: Recall=0.44❌ Precision=0.88✅ (又回到低Recall)
+#
+# 🎯 v9.3目标：
+#   Recall: 0.55-0.60 (务实目标)
+#   Precision: 0.70-0.75 (务实目标)
+#   Recall_gap: <0.20 (稍微放宽)
+#
+# 🔧 关键策略（经过3次失败后的务实方案）：
+#   1. min_precision降到0.60 (不是0.68或0.72)
+#   2. 使用recall_first但不要太激进
+#   3. 适度正则化（不要太强也不要太弱）
+#   4. 放宽adaptive_factor到1.8
+# ============================================================================
+
+experiment:
+  name: null
+  random_seed: 42
+  use_gpu: false
+  n_jobs: -1
+  verbose: 1
+
+data:
+  train_path: data/processed/enhanced_scaffold_split/train.csv
+  val_path: data/processed/enhanced_scaffold_split/val.csv
+  test_path: data/processed/enhanced_scaffold_split/test.csv
+  use_existing_split: true
+
+output:
+  base_dir: results/training_experiments
+  save_models: true
+  save_predictions: true
+  save_figures: true
+  save_config: true
+  save_logs: true
+
+stage: Stage1_1D_Final
+method: PracticalOptimization_v9.3
+description: |
+  Final practical optimization after 3 failed attempts:
+  - v9.1: Too aggressive (Recall=0.70 but Precision=0.50)
+  - v9.2: Too conservative (Recall=0.44, Precision=0.88)
+  - v9.3: Practical balance (target: Recall=0.55-0.60, Precision=0.70-0.75)
+  - Key: min_precision=0.60 (not 0.68 or 0.72)
+  - LightGBM bug: FIXED
+
+# ============================================================================
+# 关键配置 - 经过多次失败后的务实方案
+# ============================================================================
+optimization:
+  enabled: true
+  n_trials: 60                         # 🔧 降到60节省时间
+  timeout: null
+  n_jobs: 1
+
+  threshold_optimization:
+    enabled: true
+    strategy: 'recall_first'           # 使用recall_first
+    min_precision: 0.60                # 🔧 关键！降到0.60
+    recall_target: 0.58                # 🔧 务实目标0.58
+    num_thresholds: 201
+
+fingerprints:
+  ECFP4:
+    enabled: true
+    nBits: 1024
+
+  MACCS:
+    enabled: true
+
+  RDKit:
+    enabled: true
+    nBits: 1024
+
+# ============================================================================
+# 模型配置 - 适度正则化
+# ============================================================================
+models:
+  RandomForest:
+    enabled: true
+    optimize: true
+    n_trials: 60
+    search_space:
+      n_estimators: [100, 250]
+      max_depth: [8, 20]               # 🔧 放宽
+      min_samples_split: [8, 25]       # 🔧 适中
+      min_samples_leaf: [4, 12]        # 🔧 适中
+      max_features: ['sqrt', 'log2']
+
+  XGBoost:
+    enabled: true
+    optimize: true
+    n_trials: 60
+    search_space:
+      n_estimators: [100, 300]
+      max_depth: [4, 10]
+      learning_rate: [0.01, 0.1]
+      subsample: [0.6, 0.9]
+      colsample_bytree: [0.6, 0.9]
+      reg_alpha: [0.5, 20.0]           # 🔧 适度正则化
+      reg_lambda: [0.5, 20.0]          # 🔧 适度正则化
+      min_child_weight: [3, 15]        # 🔧 适中
+      gamma: [0.1, 5.0]
+    early_stopping:
+      enabled: true
+      rounds: 50
+
+  LightGBM:
+    enabled: true
+    optimize: true
+    n_trials: 60
+    search_space:
+      n_estimators: [100, 300]
+      max_depth: [4, 10]
+      learning_rate: [0.01, 0.1]
+      num_leaves: [20, 60]
+      subsample: [0.6, 0.9]
+      colsample_bytree: [0.6, 0.9]
+      reg_alpha: [0.5, 20.0]           # 🔧 适度
+      reg_lambda: [0.5, 20.0]          # 🔧 适度
+      min_child_samples: [15, 80]      # 🔧 适中
+      min_split_gain: [0.1, 1.5]
+    early_stopping:
+      enabled: true
+      rounds: 50
+
+  SVM:
+    enabled: true
+    optimize: true
+    n_trials: 40
+    search_space:
+      C: [0.01, 8.0]
+      kernel: ['rbf', 'linear']
+      gamma: ['scale', 'auto']
+
+  LogisticRegression:
+    enabled: true
+    optimize: true
+    n_trials: 50
+    search_space:
+      C: [0.01, 5.0]                   # 🔧 适度正则化
+      penalty: ['l1', 'l2']
+
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_all_metrics: true
+  plot_training_time: true
+  plot_overfitting_analysis: true
+  plot_grouped_bar: true
+  plot_grouped_bar_all: true
+  plot_threshold_analysis: true
+  plot_recall_precision_tradeoff: true
+  show_legend: false
+  show_title: false
+  dpi: 300
+
+improvements:
+  reduced_fingerprint_bits: true
+  feature_scaling: true
+  enhanced_regularization: true
+  overfitting_diagnostics: true
+  class_imbalance_handling: true
+  threshold_optimization: true
+  save_detailed_predictions: true
+  early_stopping: true
+  dynamic_class_weight: true
+  feature_importance_analysis: true
+
+# ============================================================================
+# 高级配置 - 务实策略
+# ============================================================================
+advanced:
+  class_weight_strategy:
+    mode: 'adaptive'
+    adaptive_factor: 1.8               # 🔧 提高到1.8（比1.2-1.3更激进）
+
+  recall_boost:
+    enabled: true
+    target_recall: 0.58                # 务实目标
+    max_precision_loss: 0.15           # 允许一定损失
+    optimization_metric: 'recall_first'
+    custom_weights:
+      alpha: 0.7                       # Recall权重
+      beta: 0.3                        # Precision权重
+
+# ============================================================================
+# 预期结果
+# ============================================================================
+#
+# 务实预测 (基于3次失败的经验):
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 最佳模型:      XGBoost或RandomForest
+# ROC-AUC:       0.86-0.88
+# Recall:        0.55-0.60 ✅ (务实目标)
+# Precision:     0.70-0.75 ✅ (务实目标)
+# F1-Score:      0.62-0.67
+# MCC:           0.58-0.63
+# Recall_gap:    0.15-0.20 (稍微放宽)
+# Threshold:     0.35-0.45 (合理范围)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 关键改进:
+# - min_precision从0.68降到0.60 → threshold可以降低
+# - adaptive_factor从1.3提高到1.8 → 更关注少数类
+# - 适度正则化 → 避免过拟合又不至于欠拟合
+#
+# 如果这个还不行，说明：
+# 1. 数据本身的问题（类别不平衡太严重）
+# 2. 特征不够强（1D指纹可能不足）
+# 3. 需要考虑其他方法（如SMOTE、ensemble等）
+#
+# ============================================================================

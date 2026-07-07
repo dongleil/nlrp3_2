@@ -1,0 +1,24 @@
+﻿# 大文件（结构数据）
+*.pdb
+*.pdbqt
+*.mol2
+*.cif
+*.sdf
+*.zip
+*.tar.gz
+*.gz
+
+# 结果和缓存目录
+results/
+screening_results/
+validation_results/
+experiments/
+cache/
+data/
+venv/
+__pycache__/
+*.pyc
+
+# 系统文件
+.DS_Store
+Thumbs.db

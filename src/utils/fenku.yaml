@@ -1,0 +1,67 @@
+# config_library1.yaml
+# 两阶段虚拟筛选配置文件（分库1）
+
+database_path:        D:/dll/NLRP3_2/src/data/library.csv
+stage1_model_path:    D:\dll\NLRP3_2\results\tuned_v4_4\NLRP3_v4_4_Optimized_20260307_140404\models\2D_none.pt
+stage2_model_path:    D:\dll\NLRP3_2\results\tuned_v4_4\NLRP3_v4_4_Optimized_20260307_140404\models\2D_none.pt
+mol2vec_path:         D:\dll\NLRP3_2\results\tuned_v4_4\NLRP3_v4_4_Optimized_20260313_221109\mol2vec.model
+#conformer_cache_path: D:/dll/NLRP3_2/cache/conformers.pkl
+output_dir:           D:/dll/NLRP3_2/screening_results
+run_name:             NLRP3_Screening_library
+
+stage1_threshold:     0.30
+stage2_threshold:     0.50
+top_k_ratio:          0.05
+top_k_min:            50000                   # 按分库数量调整
+diversity_pool:       5000
+final_top_n:          2000
+diversity_threshold:  0.62
+specificity_weight:   0.30
+
+apply_filter:         true
+strict_filter:        false
+nlrp3_filter:         true
+
+batch_size:           512
+n_jobs_conformer:     16
+device:               cuda
+
+stage1_config:
+  fusion_mode: 2D
+  fusion_type: none
+  hidden_dim: 128
+  atom_dim: 47
+  edge_dim: 14
+  mol2vec_dim: 300
+  num_res_blocks: 1
+  dmpnn_layers: 5
+  use_virtual_node: true
+  spherenet_layers: 8
+  spherenet_dropout: 0.35
+  cutoff: 10.0
+  dropout: 0.48
+  fusion_num_heads: 8
+  fusion_num_layers: 2
+  balance_loss_weight: 0.08
+  balance_upper: 0.55
+  balance_lower: 0.18
+
+stage2_config:
+  fusion_mode: 2D
+  fusion_type: none
+  hidden_dim: 128
+  atom_dim: 47
+  edge_dim: 14
+  mol2vec_dim: 300
+  num_res_blocks: 1
+  dmpnn_layers: 5
+  use_virtual_node: true
+  spherenet_layers: 8
+  spherenet_dropout: 0.35
+  cutoff: 10.0
+  dropout: 0.48
+  fusion_num_heads: 8
+  fusion_num_layers: 2
+  balance_loss_weight: 0.08
+  balance_upper: 0.55
+  balance_lower: 0.18

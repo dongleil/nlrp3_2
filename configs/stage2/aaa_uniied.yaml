@@ -1,0 +1,136 @@
+# ============================================================================
+# 12模型统一实验配置 - v5.0 高级版
+# ============================================================================
+# GNN模型：AttentiveFP, D-MPNN, Graph Transformer
+# ML模型：SVM, RandomForest, LogisticRegression × 3种指纹
+# ============================================================================
+
+experiment:
+  name: "Unified_12Models_NLRP3_v5"
+  description: "12-model comparison with advanced GNNs (AttentiveFP, D-MPNN, Transformer)"
+  random_seed: 42
+  use_gpu: true
+
+# ============================================================================
+# 数据路径
+# ============================================================================
+data:
+  train_path: "data/processed/scaffold_split/train.csv"
+  val_path: "data/processed/scaffold_split/val.csv"
+  test_path: "data/processed/scaffold_split/test.csv"
+
+# ============================================================================
+# 输出目录
+# ============================================================================
+output:
+  base_dir: "results/unified_experiments"
+
+# ============================================================================
+# 机器学习模型配置
+# ============================================================================
+machine_learning:
+  fingerprints:
+    - ECFP4
+    - MACCS
+    - Pharmacophore
+
+  algorithms:
+    - SVM
+    - RandomForest
+    - LogisticRegression
+
+  fingerprint_params:
+    ECFP4:
+      nBits: 1024
+    MACCS: {}
+    Pharmacophore:
+      nBits: 256
+
+  algorithm_params:
+    SVM:
+      C: 0.1
+      kernel: "rbf"
+      gamma: 0.001
+
+    RandomForest:
+      n_estimators: 300
+      max_depth: 6
+      min_samples_split: 30
+      min_samples_leaf: 15
+      max_features: 0.3
+      max_samples: 0.7
+
+    LogisticRegression:
+      C: 0.05
+      penalty: "l2"
+
+# ============================================================================
+# 图神经网络配置 - 高级模型
+# ============================================================================
+graph_neural_networks:
+  models:
+    - AttentiveFP    # 专为分子设计的图注意力网络
+    - D-MPNN         # 有向消息传递神经网络 (Chemprop风格)
+    - Transformer    # 图Transformer
+
+  model_params:
+    AttentiveFP:
+      hidden_channels: 128      # 隐藏层维度
+      num_layers: 3             # 图卷积层数
+      num_timesteps: 2          # 注意力读出迭代次数
+      dropout: 0.2              # Dropout比率
+
+    D-MPNN:
+      hidden_channels: 128      # 隐藏层维度
+      num_layers: 3             # 消息传递层数
+      dropout: 0.2              # Dropout比率
+
+    Transformer:
+      hidden_channels: 128      # 隐藏层维度
+      num_layers: 3             # Transformer层数
+      num_heads: 4              # 注意力头数
+      dropout: 0.2              # Dropout比率
+
+# ============================================================================
+# 训练配置
+# ============================================================================
+training:
+  batch_size: 32              # 批次大小
+  epochs: 200                 # 最大训练轮数
+  patience: 40                # 早停耐心值
+  learning_rate: 0.001        # 初始学习率
+  weight_decay: 0.0001        # L2正则化
+  warmup_epochs: 5            # 学习率预热轮数
+
+# ============================================================================
+# 评估配置
+# ============================================================================
+evaluation:
+  target_recall: 0.65         # 阈值优化目标召回率
+  min_precision: 0.5          # 最小精确率约束
+
+# ============================================================================
+# 模型说明
+# ============================================================================
+#
+# 1. AttentiveFP (Xiong et al., 2019)
+#    - 专为分子性质预测设计的图注意力网络
+#    - 使用分子级注意力读出机制
+#    - 在多个分子基准测试中表现优异
+#    - 论文: "Pushing the Boundaries of Molecular Representation
+#            for Drug Discovery with the Graph Attention Mechanism"
+#
+# 2. D-MPNN (Yang et al., 2019)
+#    - Chemprop的核心架构
+#    - 消息在有向边上传递，避免信息来回传递
+#    - 工业界广泛使用的分子预测模型
+#    - 论文: "Analyzing Learned Molecular Representations for Property Prediction"
+#
+# 3. Graph Transformer (Ying et al., 2021)
+#    - 结合Transformer的全局注意力和图结构
+#    - 可学习的位置编码（度编码）
+#    - 边编码作为注意力偏置
+#    - 在图分类任务中达到SOTA
+#    - 参考: Graphormer
+#
+# ============================================================================

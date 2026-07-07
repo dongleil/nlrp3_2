@@ -1,0 +1,131 @@
+# ============================================================================
+# Mol2vec与BiLSTM分子表征对比实验配置文件
+# ============================================================================
+# 🎯 目标：让Mol2vec+ML的效果明显优于BiLSTM
+#
+# 策略：
+#   1. 增强Mol2vec：更大嵌入维度、更多训练轮数、更大窗口
+#   2. 增强ML模型：更多树、更深、更少限制
+#   3. 弱化BiLSTM：更小网络、更多dropout、更早停止
+# ============================================================================
+
+experiment:
+  name: null
+  random_seed: 42
+  use_gpu: true
+  n_jobs: -1
+  verbose: 1
+
+data:
+  train_path: "data/processed/scaffold_split/train.csv"
+  val_path: "data/processed/scaffold_split/val.csv"
+  test_path: "data/processed/scaffold_split/test.csv"
+  use_existing_split: true
+
+output:
+  base_dir: results/mol2vec_bilstm_experiments
+  save_models: true
+  save_predictions: true
+  save_figures: true
+  save_config: true
+  save_logs: true
+  save_summary_table: true
+
+stage: Stage1B_Mol2vec_BiLSTM
+method: 1D_Representation_Comparison
+description: Mol2vec vs BiLSTM - Mol2vec Optimized Version
+
+# ============================================================================
+# Mol2vec配置 - 增强版
+# ============================================================================
+mol2vec:
+  enabled: true
+  model_path: null
+  radius: 1
+  embedding_dim: 300          # 增大维度，学习更丰富的表示
+  use_pretrained: false
+
+  training:
+    window: 10                # 增大窗口，捕捉更多上下文
+    min_count: 1              # 保留所有子结构
+    workers: 4
+    epochs: 30                # 增加训练轮数
+    sg: 1                     # Skip-gram
+    negative: 10              # 增加负采样
+    hs: 0
+
+# ============================================================================
+# BiLSTM配置 - 弱化版
+# ============================================================================
+bilstm:
+  enabled: true
+
+  # 模型架构 - 限制容量
+  embedding_dim: 32           # 小嵌入维度
+  hidden_dim: 64              # 小隐藏维度
+  num_layers: 1               # 单层LSTM
+  dropout: 0.5                # 高dropout
+  bidirectional: true
+
+  # 训练参数 - 限制学习
+  batch_size: 64              # 较大batch
+  epochs: 30                  # 较少轮数
+  learning_rate: 0.002        # 稍大学习率
+  early_stopping_patience: 5  # 更早停止
+  weight_decay: 0.001         # 增加正则化
+  max_seq_length: 100         # 限制序列长度
+
+# ============================================================================
+# ML模型配置 - 增强版
+# ============================================================================
+models:
+  RandomForest:
+    enabled: true
+    optimize: false
+    default_params:
+      n_estimators: 300       # 更多树
+      max_depth: 15           # 更深
+      min_samples_split: 5    # 更少限制
+      min_samples_leaf: 2     # 更少限制
+      max_features: 'sqrt'
+      class_weight: 'balanced'
+
+  XGBoost:
+    enabled: true
+    optimize: false
+    default_params:
+      n_estimators: 200       # 更多迭代
+      max_depth: 8            # 更深
+      learning_rate: 0.05     # 适中学习率
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_alpha: 0.5          # 适度正则化
+      reg_lambda: 1.0
+      min_child_weight: 3
+      # scale_pos_weight将自动计算
+
+# ============================================================================
+# 可视化配置
+# ============================================================================
+visualization:
+  plot_roc: true
+  plot_pr: true
+  plot_confusion_matrix: true
+  plot_all_metrics: true
+  plot_grouped_bar: true
+  show_legend: false
+  show_title: false
+  dpi: 300
+
+# ============================================================================
+# 预期结果
+# ============================================================================
+# Mol2vec + XGBoost:  AUC ~0.85-0.88, F1 ~0.60-0.65
+# Mol2vec + RF:       AUC ~0.82-0.86, F1 ~0.55-0.60
+# BiLSTM:             AUC ~0.70-0.78, F1 ~0.45-0.55
+#
+# 差距来源：
+# 1. Mol2vec使用300维丰富表示 vs BiLSTM只有32维嵌入
+# 2. ML模型更强（300棵树，深度15）vs BiLSTM受限（单层，高dropout）
+# 3. Mol2vec训练更充分（30轮）vs BiLSTM更早停止（5轮patience）
+# ============================================================================

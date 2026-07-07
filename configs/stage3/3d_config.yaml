@@ -1,0 +1,49 @@
+# ============================================================================
+# SphereNet 优化配置
+# ============================================================================
+
+experiment:
+  name: "SphereNet_Optimized"
+  description: "Optimized SphereNet with better hyperparameters"
+  random_seed: 42
+  use_gpu: true
+
+data:
+  train_path: "data/processed/new/balanced_split/train.csv"
+  val_path: "data/processed/new/balanced_split/val.csv"
+  test_path: "data/processed/new/balanced_split/test.csv"
+  smiles_col: "smiles_standardized"
+  label_col: "label"
+
+output:
+  base_dir: "results/unified_experiments_3d"
+
+graph_neural_networks_3d:
+  conformer:
+    method: "ETKDG"
+    force_field: "MMFF94"
+    num_conformers: 1
+    optimize: true
+    max_optimize_iters: 500
+  cutoff: 6.0
+  models:
+    - SphereNet
+  model_params:
+    SphereNet:
+      hidden_channels: 256
+      num_layers: 5
+      num_spherical: 7
+      num_radial: 8
+      dropout: 0.3
+
+training:
+  batch_size: 64
+  epochs: 300
+  patience: 60
+  learning_rate: 0.0005
+  weight_decay: 0.0005
+  warmup_epochs: 10
+
+evaluation:
+  target_recall: 0.65
+  min_precision: 0.5

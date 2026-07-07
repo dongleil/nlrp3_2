@@ -1,0 +1,66 @@
+# ============================================================
+# 两阶段虚拟筛选配置文件
+# 对应模型: NLRP3_SelfAttention_Fusion_20260304_222710
+# ROC-AUC: 0.9361  F1: 0.8596
+# 使用方式: python src/utils/virtual_screening.py --config src/utils/screening_config.yaml
+# ============================================================
+
+# ── 数据与模型路径 ────────────────────────────────────────────
+database_path:         D:\dll\NLRP3_2\src\data\library1.csv
+stage1_model_path:     D:/dll/NLRP3_2/results/self_attention_fusion/NLRP3_SelfAttention_Fusion_20260304_222710/models/2D_none.pt
+stage2_model_path:     D:/dll/NLRP3_2/results/self_attention_fusion/NLRP3_SelfAttention_Fusion_20260304_222710/models/2D_none.pt
+
+mol2vec_path:          null
+conformer_cache_path:  null
+output_dir:            D:/dll/NLRP3_2/screening_results
+
+# ── 筛选参数 ─────────────────────────────────────────────────
+stage1_threshold:      0.30
+stage2_threshold:      0.50
+top_k_ratio:           0.05
+top_k_min:             20
+final_top_n:           50
+diversity_threshold:   0.65
+
+# ── 运行参数 ─────────────────────────────────────────────────
+batch_size:            48
+n_jobs_conformer:      1
+apply_filter:          true
+strict_filter:         false
+device:                auto
+
+# ── Stage1 模型配置 ───────────────────────────────────────────
+stage1_config:
+  fusion_mode:         2D
+  fusion_type:         none
+  hidden_dim:          128
+  dropout:             0.3
+  atom_dim:            47
+  edge_dim:            14
+  mol2vec_dim:         300
+  num_res_blocks:      3
+  dmpnn_layers:        4
+  use_virtual_node:    true
+  spherenet_layers:    4
+  spherenet_dropout:   0.35
+  cutoff:              8.0
+  fusion_num_heads:    4
+  fusion_num_layers:   2
+
+# ── Stage2 模型配置 ───────────────────────────────────────────
+stage2_config:
+  fusion_mode:         2D
+  fusion_type:         none
+  hidden_dim:          128
+  dropout:             0.3
+  atom_dim:            47
+  edge_dim:            14
+  mol2vec_dim:         300
+  num_res_blocks:      3
+  dmpnn_layers:        4
+  use_virtual_node:    true
+  spherenet_layers:    4
+  spherenet_dropout:   0.35
+  cutoff:              8.0
+  fusion_num_heads:    4
+  fusion_num_layers:   2

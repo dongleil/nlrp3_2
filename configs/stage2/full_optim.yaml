@@ -1,0 +1,179 @@
+# ============================================================================
+# Stage 2: 完整优化配置
+# 用于完整训练，获得最佳性能
+# ============================================================================
+
+experiment:
+  name: "Stage2_Enhanced_GNN_Full"
+  description: "Full optimization with enhanced features and 3 models"
+  output_base: "results/training_experiments"
+  device: "auto"  # 'auto', 'cuda', 'cpu'
+  random_seed: 42
+  mixed_precision: true
+  num_workers: 4
+
+# ============================================================================
+# 数据配置
+# ============================================================================
+data:
+  # 数据路径
+  data_path: "data/processed/nlrp3_labeled_data.csv"
+
+  # 是否使用已有的train/val/test划分
+  use_existing_split: true
+  train_path: "data/processed/scaffold_split/train.csv"
+  val_path: "data/processed/scaffold_split/val.csv"
+  test_path: "data/processed/scaffold_split/test.csv"
+
+  # 如果不使用已有划分，这些参数生效
+  test_size: 0.1
+  val_size: 0.1
+
+  # 数据加载
+  batch_size: 32
+  shuffle_train: true
+
+# ============================================================================
+# 分子特征配置
+# ============================================================================
+features:
+  use_enhanced: true  # true: 53+15维, false: 25+4维
+
+  node_features:
+    dim: 53
+    components:
+      - atom_type          # 10维
+      - degree             # 6维
+      - formal_charge      # 1维
+      - hybridization      # 6维
+      - aromaticity        # 1维
+      - num_hydrogens      # 1维
+      - electronegativity  # 1维
+      - atomic_radius      # 1维
+      - atomic_mass        # 1维
+      - valence_electrons  # 1维
+      - implicit_valence   # 1维
+      - explicit_valence   # 1维
+      - radical_electrons  # 1维
+      - chiral_tag         # 4维
+      - in_ring            # 1维
+      - ring_size          # 7维
+      - aromatic_rings     # 1维
+      - conjugated         # 1维
+
+  edge_features:
+    dim: 15
+    components:
+      - bond_type          # 4维
+      - conjugated         # 1维
+      - in_ring            # 1维
+      - stereochemistry    # 6维
+      - bond_length        # 1维
+      - bond_angle_factor  # 1维
+      - rotatable          # 1维
+
+# ============================================================================
+# 模型配置
+# ============================================================================
+models:
+  # 要训练的模型列表
+  train_models:
+    - EnhancedGAT
+    - AttentiveFP
+    - MPNN
+
+  # === EnhancedGAT 配置 ===
+  EnhancedGAT:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 128
+    num_layers: 4
+    heads: 4
+    dropout: 0.3
+    concat_heads: true
+
+  # === AttentiveFP 配置 ===
+  AttentiveFP:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 128
+    num_layers: 3
+    num_timesteps: 2
+    dropout: 0.2
+
+  # === MPNN 配置 ===
+  MPNN:
+    in_channels: 53
+    edge_dim: 15
+    hidden_channels: 128
+    num_layers: 3
+    dropout: 0.2
+    set2set_steps: 3
+
+# ============================================================================
+# 训练配置
+# ============================================================================
+training:
+  # 优化器
+  optimizer: "AdamW"  # 'Adam', 'AdamW', 'SGD'
+  learning_rate: 0.001
+  weight_decay: 0.00001
+
+  # 学习率调度器
+  scheduler: "CosineAnnealingWarmRestarts"
+  scheduler_params:
+    T_0: 10
+    T_mult: 2
+    eta_min: 0.000001
+
+  # 训练轮数
+  epochs: 150
+
+  # Early Stopping
+  early_stopping:
+    enabled: true
+    patience: 30
+    monitor: "val_roc_auc"
+    mode: "max"
+
+  # 梯度裁剪
+  gradient_clipping:
+    enabled: true
+    max_norm: 1.0
+
+  # 损失函数
+  loss_function: "CrossEntropyLoss"
+  class_weights: null
+
+  # 日志
+  validate_every: 1
+  log_every: 10
+
+# ============================================================================
+# 评估配置
+# ============================================================================
+evaluation:
+  metrics:
+    - roc_auc
+    - accuracy
+    - precision
+    - recall
+    - f1
+    - mcc
+
+  visualizations:
+    - roc_curves
+    - pr_curves
+    - confusion_matrix
+    - learning_curves
+    - metrics_comparison
+
+# ============================================================================
+# 输出配置
+# ============================================================================
+output:
+  save_models: true
+  save_predictions: true
+  save_visualizations: true
+  save_logs: true
+  generate_report: true

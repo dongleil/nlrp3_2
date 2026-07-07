@@ -1,0 +1,82 @@
+# ============================================================
+# 两阶段虚拟筛选配置文件  (v2)
+# 对应脚本: two_stage_screening_v2.py
+# 使用方式: python two_stage_screening_v2.py --config screening_config.yaml
+#
+# 输出目录结构（自动按时间戳创建子目录）：
+#   D:/dll/NLRP3_2/screening_results/
+#   └── NLRP3_Screening_20260305_143022/
+#       ├── stage1_candidates.csv         Stage1 粗筛候选
+#       ├── stage2_results_full.csv       Stage2 全量打分
+#       ├── final_top50_hits.csv          最终结果（综合分排名）
+#       ├── final_top50_by_score.csv      最终结果（纯 score 排名，供对比）
+#       └── stats.json                    各阶段统计
+# ============================================================
+
+# ── 路径配置 ──────────────────────────────────────────────────
+database_path:        D:/dll/NLRP3_2/src/data/library_1.csv
+stage1_model_path:    D:\dll\NLRP3_2\results\multimodal_final\MultiModal_Grand_Finale_最佳4消融_20260310_121708\models\MultiModal_1D.pt
+stage2_model_path:    D:\dll\NLRP3_2\results\multimodal_final\MultiModal_Grand_Finale_最佳3_20260308_233728\models\MultiModal_1D_2D_3D.pt
+mol2vec_path:         D:\dll\NLRP3_2\data\mol2vec_model.pkl
+conformer_cache_path: D:/dll/NLRP3_2/cache/conformers_1.pkl
+
+# output_dir 只需指定根目录，脚本会自动创建 {run_name}_{timestamp} 子目录
+output_dir:           D:/dll/NLRP3_2/screening_results
+
+# 子目录前缀，最终目录名 = run_name + _ + 时间戳
+# 例：NLRP3_Screening_20260305_143022
+run_name:             NLRP3_Screening
+
+# ── 筛选参数 ──────────────────────────────────────────────────
+stage1_threshold:     0.30    # 仅用于 active 列标记，不做硬截断
+stage2_threshold:     0.50    # 同上
+
+# [v2] Stage1→Stage2 按排名截断（不再用 active==1 硬截断）
+top_k_ratio:          0.05    # 调试用小值；生产建议 0.15
+top_k_min:            20      # 调试用小值；生产建议 500
+
+# [v2] 多样性过滤池大小（在 Stage2 全量结果上操作）
+diversity_pool:       100     # 调试用；生产建议 2000
+
+final_top_n:          50      # 最终输出候选数
+diversity_threshold:  0.65    # Tanimoto 去冗余阈值
+
+# [v2] 特异性软分权重（0=纯模型分，1=纯特异性分）
+# 综合分 = score × (1 - w) + specificity_score × w
+specificity_weight:   0.20
+
+# ── 过滤开关 ──────────────────────────────────────────────────
+apply_filter:         true    # 基础 Ro5 过滤（推荐开启）
+strict_filter:        false   # 严格口服药标准（MW≤450, LogP≤4）
+
+# NLRP3 靶向结构预过滤（可选）
+# ⚠️  此选项在全库上会损失含新骨架的真阳性
+# 建议：先关闭，通过 specificity_weight 做软性排序
+# 只有在候选集已经很小（<5000）时才考虑开启
+nlrp3_filter:         true
+
+# ── 运行参数 ──────────────────────────────────────────────────
+batch_size:           512
+n_jobs_conformer:     -1       # 调试时用 1（串行）；生产用 -1（全部CPU）
+device:               cuda
+
+# ── Stage1 模型配置 ──────────────────────────────────────────
+stage1_config:
+  fusion_mode:        1D
+  hidden_dim:         112          # 必须与训练设置一致
+  dropout:            0.54         # 必须与训练设置一致
+  mol2vec_dim:        300
+  dmpnn_layers:       3            # 必须与训练设置一致
+
+# ── Stage2 模型配置 ──────────────────────────────────────────
+stage2_config:
+  fusion_mode:        1D+2D+3D
+  hidden_dim:         112
+  dropout:            0.54
+  mol2vec_dim:        300
+  dmpnn_layers:       3
+  spherenet_layers:   3            # 必须与训练设置一致
+  spherenet_dropout:  0.3
+  cutoff:             8.0
+  num_spherical:      7            # 补充 SphereNet 需要的参数
+  num_radial:         6            # 补充 SphereNet 需要的参数
