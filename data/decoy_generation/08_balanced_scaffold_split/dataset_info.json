@@ -1,0 +1,29 @@
+{
+  "dataset_info": {
+    "n_actives": 648,
+    "n_decoys": 2054,
+    "total_samples": 2702,
+    "ratio": "1:3.17",
+    "split_method": "balanced_scaffold"
+  },
+  "splits": {
+    "train": {
+      "total": 2211,
+      "active": 515,
+      "inactive": 1696,
+      "ratio": "1:3.29"
+    },
+    "val": {
+      "total": 209,
+      "active": 64,
+      "inactive": 145,
+      "ratio": "1:2.27"
+    },
+    "test": {
+      "total": 282,
+      "active": 69,
+      "inactive": 213,
+      "ratio": "1:3.09"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "initial_decoys": 2399,
+  "filters": {
+    "invalid_smiles": 0,
+    "pains": 290,
+    "reactive": 55,
+    "too_similar": 0,
+    "passed": 2054
+  },
+  "final_decoys": 2054,
+  "pass_rate": 0.8561900791996665,
+  "parameters": {
+    "max_similarity": 0.85,
+    "filter_pains": true,
+    "filter_reactive": true
+  }
+}

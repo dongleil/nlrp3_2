@@ -1,0 +1,35 @@
+{
+  "generation_info": {
+    "timestamp": "2025-11-19T13:24:16.528599",
+    "config": {
+      "similarity_range": [
+        0.15,
+        0.85
+      ],
+      "property_tolerance": 0.4,
+      "target_ratio": 3.0,
+      "hybrid_strategy": true,
+      "enforce_scaffold_separation": true
+    }
+  },
+  "data_summary": {
+    "original": {
+      "total": 2521,
+      "actives": 648,
+      "inactives": 1873
+    },
+    "enhanced": {
+      "total": 2592,
+      "actives": 648,
+      "inactives": 1944,
+      "final_ratio": 3.0
+    },
+    "decoys_generated": 1944
+  },
+  "scaffold_analysis": {},
+  "quality_metrics": {
+    "missing_smiles": 0,
+    "missing_labels": 0,
+    "duplicate_smiles": 335
+  }
+}

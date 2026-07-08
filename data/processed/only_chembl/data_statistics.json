@@ -1,0 +1,14 @@
+{
+  "total_molecules": 851,
+  "train_size": 680,
+  "val_size": 85,
+  "test_size": 86,
+  "n_active": 337,
+  "n_inactive": 514,
+  "train_active": 259,
+  "train_inactive": 421,
+  "val_active": 34,
+  "val_inactive": 51,
+  "test_active": 44,
+  "test_inactive": 42
+}

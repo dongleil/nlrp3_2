@@ -1,0 +1,3 @@
+Method,Quality_Score,Test_New_Scaffold_Ratio,Class_Balanced
+Balanced Scaffold,0.9,1.0,True
+Stratified Scaffold,0.7333333333333334,1.0,False

@@ -1,0 +1,21 @@
+{
+  "dataset_info": {
+    "total_samples": 2592,
+    "train_samples": 2072,
+    "val_samples": 258,
+    "test_samples": 261
+  },
+  "quality_evaluation": {
+    "total_count": 2592,
+    "active_count": 648,
+    "inactive_count": 1944,
+    "ratio": 3.0,
+    "unique_scaffolds": 863,
+    "diversity_ratio": 0.33294753086419754,
+    "overall_rating": "✅ 优秀 - 数据集质量很好，适合用于训练"
+  },
+  "scaffold_split_method": "Stratified Murcko Generic Scaffold Split",
+  "split_ratio": "8:1:1",
+  "max_scaffold_size": 20,
+  "stratified": true
+}

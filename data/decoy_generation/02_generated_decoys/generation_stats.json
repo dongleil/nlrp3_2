@@ -1,0 +1,12 @@
+{
+  "n_actives": 524,
+  "n_candidates": 3000,
+  "n_decoys_generated": 175,
+  "n_decoys_per_active": 3,
+  "max_similarity": 0.75,
+  "match_stats": {
+    "total": 524,
+    "matched": 512,
+    "not_matched": 12
+  }
+}

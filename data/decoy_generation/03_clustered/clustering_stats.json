@@ -1,0 +1,13 @@
+{
+  "input_compounds": 3838,
+  "valid_compounds": 3838,
+  "n_clusters": 2399,
+  "selected_centers": 2399,
+  "cutoff": 0.35,
+  "cluster_size_stats": {
+    "mean": 1.5998332638599417,
+    "median": 1.0,
+    "min": 1,
+    "max": 12
+  }
+}

@@ -1,0 +1,11 @@
+name,smiles,source,molecular_weight
+Aspirin,CC(=O)Oc1ccccc1C(=O)O,FDA_approved,0
+Ibuprofen,CC(C)Cc1ccc(cc1)[C@@H](C)C(=O)O,FDA_approved,0
+Naproxen,COc1ccc2cc(ccc2c1)[C@@H](C)C(=O)O,FDA_approved,0
+Celecoxib,Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F,FDA_approved,0
+Diclofenac,O=C(O)Cc1ccccc1Nc2c(Cl)cccc2Cl,FDA_approved,0
+Colchicine,COc1cc2c(c(OC)c1OC)[C@H](NC(=O)C)CC(c3ccc(OC)c(c3)OC)=C2,FDA_approved,0
+Prednisone,C[C@]12C[C@H](O)[C@]3(F)[C@@H](CCC4=CC(=O)C=C[C@]34C)[C@@H]1C[C@@H](O)[C@@]2(O)C(=O)CO,FDA_approved,0
+Metformin,CN(C)C(=N)NC(=N)N,FDA_approved,0
+Sulfasalazine,O=C(O)c1ccc(cc1)N=Nc2ccc(cc2)NS(=O)(=O)c3cccc4c3cccc4,FDA_approved,0
+Indomethacin,COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c3ccc(cc3)Cl,FDA_approved,0
